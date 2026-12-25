@@ -1,17 +1,28 @@
 package pg.dev.onestop.core.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.FlightTakeoff
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MedicalServices
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.FlightTakeoff
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.FlightTakeoff
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +30,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -48,15 +61,16 @@ import pg.dev.onestop.feature.tours.ToursViewModel
 private data class BottomTab(
     val route: String,
     val label: String,
-    val icon: ImageVector
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
 )
 
 private val MAIN_TABS = listOf(
-    BottomTab("home", "Home", Icons.Default.Home),
-    BottomTab("finance", "Finance", Icons.Default.AccountBalanceWallet),
-    BottomTab("grocery", "Grocery", Icons.Default.ShoppingCart),
-    BottomTab("health", "Health", Icons.Default.MedicalServices),
-    BottomTab("tours", "Tours", Icons.Default.FlightTakeoff)
+    BottomTab("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
+    BottomTab("finance", "Finance", Icons.Rounded.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet),
+    BottomTab("grocery", "Grocery", Icons.Rounded.ShoppingCart, Icons.Outlined.ShoppingCart),
+    BottomTab("health", "Health", Icons.Rounded.MedicalServices, Icons.Outlined.MedicalServices),
+    BottomTab("tours", "Tours", Icons.Rounded.FlightTakeoff, Icons.Outlined.FlightTakeoff)
 )
 
 @Composable
@@ -67,7 +81,7 @@ fun OneStopApp(
     val sessionState by sessionManager.state.collectAsState()
 
     when (val state = sessionState) {
-        SessionState.Loading -> LoadingView()
+        SessionState.Loading -> LoadingView(label = "Opening OneStop…")
         SessionState.SignedOut -> {
             val authVm: AuthViewModel = viewModel(factory = AuthViewModel.Factory(api, sessionManager))
             AuthScreen(viewModel = authVm)
@@ -102,15 +116,39 @@ private fun AuthenticatedShell(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    tonalElevation = 0.dp
+                ) {
                     MAIN_TABS.forEach { tab ->
+                        val isSelected = currentRoute == tab.route
                         NavigationBarItem(
-                            selected = currentRoute == tab.route,
+                            selected = isSelected,
                             onClick = { navigateToTab(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label, maxLines = 1) }
+                            icon = {
+                                Icon(
+                                    imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = tab.label
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = tab.label,
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         )
                     }
                 }
@@ -124,7 +162,13 @@ private fun AuthenticatedShell(
         ) {
             NavHost(
                 navController = navController,
-                startDestination = "home"
+                startDestination = "home",
+                enterTransition = {
+                    fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.98f, animationSpec = tween(220))
+                },
+                exitTransition = {
+                    fadeOut(animationSpec = tween(160))
+                }
             ) {
                 composable("home") {
                     val vm: DashboardViewModel = viewModel(factory = DashboardViewModel.Factory(api))

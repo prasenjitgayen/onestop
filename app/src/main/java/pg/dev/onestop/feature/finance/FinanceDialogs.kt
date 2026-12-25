@@ -7,11 +7,20 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -30,6 +39,8 @@ import pg.dev.onestop.core.network.CreateExpenseRequest
 import pg.dev.onestop.core.network.CreateInsuranceRequest
 import pg.dev.onestop.core.network.CreateInvestmentRequest
 import pg.dev.onestop.core.network.CreateLoanRequest
+import pg.dev.onestop.core.ui.components.ExpressiveInputShape
+import pg.dev.onestop.core.ui.components.ExpressiveShapeIconBadge
 import pg.dev.onestop.core.ui.components.Formatters
 
 val INVESTMENT_TYPES = listOf(
@@ -47,6 +58,7 @@ val INVESTMENT_TYPES = listOf(
 private val PREMIUM_FREQUENCIES = listOf("YEARLY", "HALF_YEARLY", "QUARTERLY", "MONTHLY", "ONE_TIME")
 private val SIP_FREQUENCIES = listOf("MONTHLY", "WEEKLY", "QUARTERLY", "YEARLY")
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AddBudgetDialog(
     month: String,
@@ -60,13 +72,31 @@ fun AddBudgetDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Set Budget (${Formatters.formatMonthLabel(month)})") },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        icon = {
+            ExpressiveShapeIconBadge(
+                icon = Icons.Rounded.AccountBalanceWallet,
+                polygon = MaterialShapes.Cookie9Sided,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                size = 48.dp,
+                iconSize = 24.dp
+            )
+        },
+        title = {
+            Text(
+                "Set Budget (${Formatters.formatMonthLabel(month)})",
+                style = MaterialTheme.typography.headlineSmallEmphasized
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = category,
                     onValueChange = { category = it },
                     label = { Text("Category (e.g. Groceries, Utilities)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -75,6 +105,7 @@ fun AddBudgetDialog(
                     onValueChange = { amount = it },
                     label = { Text("Planned Amount") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -82,6 +113,7 @@ fun AddBudgetDialog(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text("Notes (optional)") },
+                    shape = ExpressiveInputShape,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -89,13 +121,15 @@ fun AddBudgetDialog(
         confirmButton = {
             Button(
                 onClick = { onSubmit(category, parsed ?: 0.0, notes) },
-                enabled = category.isNotBlank() && parsed != null && parsed >= 0
+                enabled = category.isNotBlank() && parsed != null && parsed >= 0,
+                shape = CircleShape
             ) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AddExpenseDialog(
     onDismiss: () -> Unit,
@@ -111,7 +145,19 @@ fun AddExpenseDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Expense") },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        icon = {
+            ExpressiveShapeIconBadge(
+                icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                polygon = MaterialShapes.SoftBurst,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                size = 48.dp,
+                iconSize = 24.dp
+            )
+        },
+        title = { Text("Add Expense", style = MaterialTheme.typography.headlineSmallEmphasized) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -121,6 +167,7 @@ fun AddExpenseDialog(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Title / Description") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -128,6 +175,7 @@ fun AddExpenseDialog(
                     value = category,
                     onValueChange = { category = it },
                     label = { Text("Category") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -136,6 +184,7 @@ fun AddExpenseDialog(
                     onValueChange = { amount = it },
                     label = { Text("Amount") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -143,6 +192,7 @@ fun AddExpenseDialog(
                     value = date,
                     onValueChange = { date = it },
                     label = { Text("Date (YYYY-MM-DD)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -150,6 +200,7 @@ fun AddExpenseDialog(
                     value = paymentMode,
                     onValueChange = { paymentMode = it },
                     label = { Text("Payment Mode (UPI, Card, Cash)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -157,6 +208,7 @@ fun AddExpenseDialog(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text("Notes (optional)") },
+                    shape = ExpressiveInputShape,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -175,13 +227,15 @@ fun AddExpenseDialog(
                         )
                     )
                 },
-                enabled = title.isNotBlank() && category.isNotBlank() && parsedAmount != null && parsedAmount >= 0 && date.length == 10
+                enabled = title.isNotBlank() && category.isNotBlank() && parsedAmount != null && parsedAmount >= 0 && date.length == 10,
+                shape = CircleShape
             ) { Text("Add") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AddLoanDialog(
     onDismiss: () -> Unit,
@@ -202,7 +256,19 @@ fun AddLoanDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Loan Information") },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        icon = {
+            ExpressiveShapeIconBadge(
+                icon = Icons.Rounded.AccountBalance,
+                polygon = MaterialShapes.Clover4Leaf,
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                size = 48.dp,
+                iconSize = 24.dp
+            )
+        },
+        title = { Text("Add Loan Information", style = MaterialTheme.typography.headlineSmallEmphasized) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -212,6 +278,7 @@ fun AddLoanDialog(
                     value = lender,
                     onValueChange = { lender = it },
                     label = { Text("Lender (e.g. HDFC Bank)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -219,6 +286,7 @@ fun AddLoanDialog(
                     value = loanType,
                     onValueChange = { loanType = it },
                     label = { Text("Loan Type (Home, Car, Personal)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -227,6 +295,7 @@ fun AddLoanDialog(
                     onValueChange = { emi = it },
                     label = { Text("Monthly EMI") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -235,6 +304,7 @@ fun AddLoanDialog(
                     onValueChange = { currentDue = it },
                     label = { Text("Current Due Amount") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -243,6 +313,7 @@ fun AddLoanDialog(
                     onValueChange = { interestRate = it },
                     label = { Text("Interest Rate (% p.a.)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -251,6 +322,7 @@ fun AddLoanDialog(
                     onValueChange = { principal = it },
                     label = { Text("Original Principal (optional)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -259,6 +331,7 @@ fun AddLoanDialog(
                     onValueChange = { emiDay = it },
                     label = { Text("EMI Due Day (1-31, optional)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -266,6 +339,7 @@ fun AddLoanDialog(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text("Notes (optional)") },
+                    shape = ExpressiveInputShape,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -286,14 +360,15 @@ fun AddLoanDialog(
                         )
                     )
                 },
-                enabled = lender.isNotBlank() && parsedEmi != null && parsedDue != null && parsedRate != null
+                enabled = lender.isNotBlank() && parsedEmi != null && parsedDue != null && parsedRate != null,
+                shape = CircleShape
             ) { Text("Save Loan") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AddInsuranceDialog(
     onDismiss: () -> Unit,
@@ -315,7 +390,19 @@ fun AddInsuranceDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Insurance Policy") },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        icon = {
+            ExpressiveShapeIconBadge(
+                icon = Icons.Rounded.HealthAndSafety,
+                polygon = MaterialShapes.Flower,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                size = 48.dp,
+                iconSize = 24.dp
+            )
+        },
+        title = { Text("Add Insurance Policy", style = MaterialTheme.typography.headlineSmallEmphasized) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -325,6 +412,7 @@ fun AddInsuranceDialog(
                     value = provider,
                     onValueChange = { provider = it },
                     label = { Text("Provider (e.g. LIC, HDFC Ergo)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -332,6 +420,7 @@ fun AddInsuranceDialog(
                     value = policyName,
                     onValueChange = { policyName = it },
                     label = { Text("Policy Name") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -339,6 +428,7 @@ fun AddInsuranceDialog(
                     value = renewalDate,
                     onValueChange = { renewalDate = it },
                     label = { Text("Renewal Date (YYYY-MM-DD)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -347,6 +437,7 @@ fun AddInsuranceDialog(
                     onValueChange = { premium = it },
                     label = { Text("Premium Amount") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -356,6 +447,7 @@ fun AddInsuranceDialog(
                         FilterChip(
                             selected = frequency == freq,
                             onClick = { frequency = freq },
+                            shape = CircleShape,
                             label = { Text(freq.replace("_", " ")) }
                         )
                     }
@@ -365,6 +457,7 @@ fun AddInsuranceDialog(
                     onValueChange = { coverage = it },
                     label = { Text("Coverage Amount") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -372,6 +465,7 @@ fun AddInsuranceDialog(
                     value = policyNumber,
                     onValueChange = { policyNumber = it },
                     label = { Text("Policy Number (optional)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -379,6 +473,7 @@ fun AddInsuranceDialog(
                     value = policyType,
                     onValueChange = { policyType = it },
                     label = { Text("Type (Health, Term, Vehicle)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -386,6 +481,7 @@ fun AddInsuranceDialog(
                     value = insuredMember,
                     onValueChange = { insuredMember = it },
                     label = { Text("Insured Member(s) (optional)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -393,6 +489,7 @@ fun AddInsuranceDialog(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text("Notes (optional)") },
+                    shape = ExpressiveInputShape,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -416,14 +513,15 @@ fun AddInsuranceDialog(
                     )
                 },
                 enabled = provider.isNotBlank() && policyName.isNotBlank() &&
-                    renewalDate.length == 10 && parsedPremium != null && parsedCoverage != null
+                    renewalDate.length == 10 && parsedPremium != null && parsedCoverage != null,
+                shape = CircleShape
             ) { Text("Save Policy") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AddInvestmentDialog(
     onDismiss: () -> Unit,
@@ -450,7 +548,19 @@ fun AddInvestmentDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Investment") },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        icon = {
+            ExpressiveShapeIconBadge(
+                icon = Icons.AutoMirrored.Rounded.TrendingUp,
+                polygon = MaterialShapes.Sunny,
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                size = 48.dp,
+                iconSize = 24.dp
+            )
+        },
+        title = { Text("Add Investment", style = MaterialTheme.typography.headlineSmallEmphasized) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -460,6 +570,7 @@ fun AddInvestmentDialog(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Investment Name") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -469,6 +580,7 @@ fun AddInvestmentDialog(
                         FilterChip(
                             selected = type == code,
                             onClick = { type = code },
+                            shape = CircleShape,
                             label = { Text(label) }
                         )
                     }
@@ -478,6 +590,7 @@ fun AddInvestmentDialog(
                     onValueChange = { investedAmount = it },
                     label = { Text("Invested Amount") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -486,6 +599,7 @@ fun AddInvestmentDialog(
                     onValueChange = { currentValue = it },
                     label = { Text("Current Value (optional)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -494,6 +608,7 @@ fun AddInvestmentDialog(
                     onValueChange = { returnRate = it },
                     label = { Text("Expected Return Rate % (optional)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -501,6 +616,7 @@ fun AddInvestmentDialog(
                     value = institution,
                     onValueChange = { institution = it },
                     label = { Text("Institution / Platform (e.g. SBI, Groww)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -508,6 +624,7 @@ fun AddInvestmentDialog(
                     value = folio,
                     onValueChange = { folio = it },
                     label = { Text("Account / Folio No. (optional)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -515,6 +632,7 @@ fun AddInvestmentDialog(
                     value = startDate,
                     onValueChange = { startDate = it },
                     label = { Text("Start Date YYYY-MM-DD (optional)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -522,6 +640,7 @@ fun AddInvestmentDialog(
                     value = maturityDate,
                     onValueChange = { maturityDate = it },
                     label = { Text("Maturity / Renewal YYYY-MM-DD (optional)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -539,6 +658,7 @@ fun AddInvestmentDialog(
                         onValueChange = { sipAmount = it },
                         label = { Text("SIP / Recurring Amount") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        shape = ExpressiveInputShape,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -547,6 +667,7 @@ fun AddInvestmentDialog(
                             FilterChip(
                                 selected = sipFrequency == freq,
                                 onClick = { sipFrequency = freq },
+                                shape = CircleShape,
                                 label = { Text(freq) }
                             )
                         }
@@ -556,6 +677,7 @@ fun AddInvestmentDialog(
                     value = ownerName,
                     onValueChange = { ownerName = it },
                     label = { Text("Owner / Family Member (optional)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -563,6 +685,7 @@ fun AddInvestmentDialog(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text("Notes (optional)") },
+                    shape = ExpressiveInputShape,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -589,7 +712,8 @@ fun AddInvestmentDialog(
                         )
                     )
                 },
-                enabled = name.isNotBlank() && parsedInvested != null && parsedInvested >= 0 && sipValid
+                enabled = name.isNotBlank() && parsedInvested != null && parsedInvested >= 0 && sipValid,
+                shape = CircleShape
             ) { Text("Save Investment") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }

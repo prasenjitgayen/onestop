@@ -9,27 +9,37 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,16 +48,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import pg.dev.onestop.core.ui.components.EmptyStateView
 import pg.dev.onestop.core.ui.components.ErrorBanner
+import pg.dev.onestop.core.ui.components.ExpressiveSectionHeader
+import pg.dev.onestop.core.ui.components.ExpressiveWavyProgress
 import pg.dev.onestop.core.ui.components.Formatters
 import pg.dev.onestop.core.ui.components.LoadingView
 import pg.dev.onestop.core.ui.components.MonthSelectorBar
 import pg.dev.onestop.core.ui.components.StatCard
+import pg.dev.onestop.core.ui.components.expressiveGroupedItemShape
+import java.util.Locale
+import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+private fun FinanceTab.icon(): ImageVector = when (this) {
+    FinanceTab.BUDGET -> Icons.Rounded.AccountBalanceWallet
+    FinanceTab.EXPENSES -> Icons.AutoMirrored.Rounded.ReceiptLong
+    FinanceTab.LOANS -> Icons.Rounded.AccountBalance
+    FinanceTab.INSURANCE -> Icons.Rounded.HealthAndSafety
+    FinanceTab.INVESTMENTS -> Icons.AutoMirrored.Rounded.TrendingUp
+}
+
+private fun FinanceTab.fabLabel(): String = when (this) {
+    FinanceTab.BUDGET -> "Set Budget"
+    FinanceTab.EXPENSES -> "Add Expense"
+    FinanceTab.LOANS -> "Add Loan"
+    FinanceTab.INSURANCE -> "Add Policy"
+    FinanceTab.INVESTMENTS -> "Add Investment"
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FinanceScreen(
     currencyCode: String,
@@ -57,20 +89,37 @@ fun FinanceScreen(
     var showAddDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
-                title = { Text("Financial Information", fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                title = {
+                    Text(
+                        "Financial Hub",
+                        style = MaterialTheme.typography.headlineSmallEmphasized
+                    )
+                },
                 actions = {
-                    IconButton(onClick = viewModel::refreshAll) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                    FilledTonalIconButton(
+                        onClick = viewModel::refreshAll,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh")
                     }
+                    Spacer(Modifier.width(8.dp))
                 }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Add ${state.selectedTab.label}")
-            }
+            ExtendedFloatingActionButton(
+                onClick = { showAddDialog = true },
+                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                text = { Text(state.selectedTab.fabLabel()) },
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
         }
     ) { innerPadding ->
         Column(
@@ -78,16 +127,18 @@ fun FinanceScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            PrimaryScrollableTabRow(
-                selectedTabIndex = FinanceTab.entries.indexOf(state.selectedTab),
-                edgePadding = 12.dp
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FinanceTab.entries.forEach { tab ->
-                    Tab(
-                        selected = state.selectedTab == tab,
-                        onClick = { viewModel.selectTab(tab) },
-                        text = { Text(tab.label) }
-                    )
+                items(FinanceTab.entries) { tab ->
+                    FilledTonalToggleButton(
+                        checked = state.selectedTab == tab,
+                        onCheckedChange = { if (it) viewModel.selectTab(tab) },
+                        icon = { Icon(tab.icon(), contentDescription = null) }
+                    ) {
+                        Text(tab.label)
+                    }
                 }
             }
 
@@ -102,7 +153,7 @@ fun FinanceScreen(
             if (state.isLoading && state.budgets.isEmpty() && state.expenses.isEmpty() &&
                 state.loans.isEmpty() && state.insurances.isEmpty() && state.investments.isEmpty()
             ) {
-                LoadingView()
+                LoadingView(label = "Loading finances…")
             } else {
                 when (state.selectedTab) {
                     FinanceTab.BUDGET -> BudgetTabContent(state, currencyCode, viewModel)
@@ -157,6 +208,7 @@ fun FinanceScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BudgetTabContent(
     state: FinanceUiState,
@@ -179,6 +231,8 @@ private fun BudgetTabContent(
                 StatCard(
                     title = "Planned Budget",
                     value = Formatters.formatMoney(state.totalPlanned, currency),
+                    icon = Icons.Rounded.AccountBalanceWallet,
+                    badgePolygon = MaterialShapes.Cookie9Sided,
                     modifier = Modifier.weight(1f)
                 )
                 StatCard(
@@ -186,6 +240,8 @@ private fun BudgetTabContent(
                     value = Formatters.formatMoney(state.totalMonthSpent, currency),
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                    badgePolygon = MaterialShapes.SoftBurst,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -194,51 +250,83 @@ private fun BudgetTabContent(
             item {
                 EmptyStateView(
                     title = "No monthly budgets set",
-                    subtitle = "Tap + to add category budgets for ${Formatters.formatMonthLabel(state.month)}."
+                    subtitle = "Tap Set Budget to plan category limits for ${Formatters.formatMonthLabel(state.month)}.",
+                    icon = Icons.Rounded.AccountBalanceWallet,
+                    polygon = MaterialShapes.Cookie9Sided
                 )
             }
         } else {
-            items(state.budgets, key = { it.id }) { budget ->
-                val spent = budget.spentAmount ?: 0.0
-                val ratio = if (budget.plannedAmount > 0) (spent / budget.plannedAmount).toFloat().coerceIn(0f, 1f) else 0f
-                val overBudget = spent > budget.plannedAmount && budget.plannedAmount > 0
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Row(
+            item {
+                ExpressiveSectionHeader(title = "Category Budgets", count = state.budgets.size)
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    state.budgets.forEachIndexed { index, budget ->
+                        val spent = budget.spentAmount ?: 0.0
+                        val ratio = if (budget.plannedAmount > 0) (spent / budget.plannedAmount).toFloat().coerceIn(0f, 1f) else 0f
+                        val pct = (ratio * 100f).roundToInt()
+                        val overBudget = spent > budget.plannedAmount && budget.plannedAmount > 0
+
+                        Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            shape = expressiveGroupedItemShape(index, state.budgets.size),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow
                         ) {
-                            Text(budget.category, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            IconButton(onClick = { viewModel.deleteBudget(budget.id) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete budget")
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = budget.category,
+                                        style = MaterialTheme.typography.titleMediumEmphasized,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = if (overBudget) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = if (overBudget) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
+                                    ) {
+                                        Text(
+                                            text = if (overBudget) "Over" else "$pct%",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                    IconButton(onClick = { viewModel.deleteBudget(budget.id) }) {
+                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete budget")
+                                    }
+                                }
+                                Text(
+                                    text = "${Formatters.formatMoney(spent, currency)} of ${Formatters.formatMoney(budget.plannedAmount, currency)}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (overBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                ExpressiveWavyProgress(
+                                    progress = ratio,
+                                    color = if (overBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                )
+                                if (!budget.notes.isNullOrBlank()) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        budget.notes,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
-                        }
-                        Text(
-                            text = "${Formatters.formatMoney(spent, currency)} / ${Formatters.formatMoney(budget.plannedAmount, currency)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (overBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        LinearProgressIndicator(
-                            progress = { ratio },
-                            color = if (overBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                        )
-                        if (!budget.notes.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(budget.notes, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
         }
-        item { Spacer(Modifier.height(72.dp)) }
+        item { Spacer(Modifier.height(84.dp)) }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ExpensesTabContent(
     state: FinanceUiState,
@@ -260,7 +348,9 @@ private fun ExpensesTabContent(
             StatCard(
                 title = "Total Expenses (${Formatters.formatMonthLabel(state.month)})",
                 value = Formatters.formatMoney(state.totalMonthSpent, currency),
-                subtitle = "${state.expenses.size} transactions",
+                subtitle = "${state.expenses.size} family transactions",
+                icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                badgePolygon = MaterialShapes.SoftBurst,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -268,49 +358,76 @@ private fun ExpensesTabContent(
             item {
                 EmptyStateView(
                     title = "No expenses recorded",
-                    subtitle = "Tap + to log a family expense."
+                    subtitle = "Tap Add Expense to track spending for this month.",
+                    icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                    polygon = MaterialShapes.SoftBurst
                 )
             }
         } else {
-            items(state.expenses, key = { it.id }) { exp ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+            item { ExpressiveSectionHeader(title = "Transactions", count = state.expenses.size) }
+            itemsIndexed(state.expenses, key = { _, e -> e.id }) { index, exp ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = expressiveGroupedItemShape(index, state.expenses.size),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(exp.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                text = listOfNotNull(exp.category, exp.expenseDate, exp.paymentMode).joinToString(" • "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (!exp.createdByName.isNullOrBlank()) {
+                            Text(exp.title, style = MaterialTheme.typography.titleMediumEmphasized)
+                            Spacer(Modifier.height(4.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                ) {
+                                    Text(
+                                        text = exp.category,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
                                 Text(
-                                    text = "Added by ${exp.createdByName}",
+                                    text = listOfNotNull(exp.expenseDate, exp.paymentMode).joinToString(" • "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (!exp.createdByName.isNullOrBlank()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = "Logged by ${exp.createdByName}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             text = Formatters.formatMoney(exp.amount, currency),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         IconButton(onClick = { viewModel.deleteExpense(exp.id) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete expense")
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete expense")
                         }
                     }
                 }
             }
         }
-        item { Spacer(Modifier.height(72.dp)) }
+        item { Spacer(Modifier.height(84.dp)) }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LoansTabContent(
     state: FinanceUiState,
@@ -326,6 +443,8 @@ private fun LoansTabContent(
                 StatCard(
                     title = "Total Monthly EMI",
                     value = Formatters.formatMoney(state.totalMonthlyEmi, currency),
+                    icon = Icons.Rounded.AccountBalance,
+                    badgePolygon = MaterialShapes.Clover4Leaf,
                     modifier = Modifier.weight(1f)
                 )
                 StatCard(
@@ -333,6 +452,8 @@ private fun LoansTabContent(
                     value = Formatters.formatMoney(state.totalLoanDue, currency),
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                    badgePolygon = MaterialShapes.Cookie9Sided,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -341,40 +462,84 @@ private fun LoansTabContent(
             item {
                 EmptyStateView(
                     title = "No loans tracked",
-                    subtitle = "Tap + to record lender, EMI, current due, and interest rate."
+                    subtitle = "Tap Add Loan to record lender, EMI, current due, and interest rate.",
+                    icon = Icons.Rounded.AccountBalance,
+                    polygon = MaterialShapes.Clover4Leaf
                 )
             }
         } else {
-            items(state.loans, key = { it.id }) { loan ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+            item { ExpressiveSectionHeader(title = "Active Loans", count = state.loans.size) }
+            itemsIndexed(state.loans, key = { _, l -> l.id }) { index, loan ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = expressiveGroupedItemShape(index, state.loans.size),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(loan.lender, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(loan.lender, style = MaterialTheme.typography.titleMediumEmphasized)
                                 if (!loan.loanType.isNullOrBlank()) {
-                                    Text(loan.loanType, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        loan.loanType,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                             }
-                            AssistChip(onClick = {}, label = { Text("${loan.interestRate}% p.a.") })
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            ) {
+                                Text(
+                                    text = "${loan.interestRate}% p.a.",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
                             IconButton(onClick = { viewModel.deleteLoan(loan.id) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete loan")
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete loan")
                             }
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text("EMI: ${Formatters.formatMoney(loan.emiAmount, currency)}", fontWeight = FontWeight.SemiBold)
-                            Text("Current Due: ${Formatters.formatMoney(loan.currentDue, currency)}", fontWeight = FontWeight.SemiBold)
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ) {
+                                Column(Modifier.padding(10.dp)) {
+                                    Text("Monthly EMI", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(Formatters.formatMoney(loan.emiAmount, currency), style = MaterialTheme.typography.titleMediumEmphasized)
+                                }
+                            }
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ) {
+                                Column(Modifier.padding(10.dp)) {
+                                    Text("Current Due", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        Formatters.formatMoney(loan.currentDue, currency),
+                                        style = MaterialTheme.typography.titleMediumEmphasized,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
                         }
                         if (loan.emiDueDay != null) {
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Due on day ${loan.emiDueDay} of each month",
+                                text = "EMI due on day ${loan.emiDueDay} of each month",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -383,10 +548,11 @@ private fun LoansTabContent(
                 }
             }
         }
-        item { Spacer(Modifier.height(72.dp)) }
+        item { Spacer(Modifier.height(84.dp)) }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun InsuranceTabContent(
     state: FinanceUiState,
@@ -402,6 +568,8 @@ private fun InsuranceTabContent(
                 StatCard(
                     title = "Total Coverage",
                     value = Formatters.formatMoney(state.totalCoverage, currency),
+                    icon = Icons.Rounded.HealthAndSafety,
+                    badgePolygon = MaterialShapes.Flower,
                     modifier = Modifier.weight(1f)
                 )
                 StatCard(
@@ -409,6 +577,8 @@ private fun InsuranceTabContent(
                     value = Formatters.formatMoney(state.totalAnnualPremium, currency),
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                    badgePolygon = MaterialShapes.Cookie9Sided,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -417,19 +587,26 @@ private fun InsuranceTabContent(
             item {
                 EmptyStateView(
                     title = "No insurance policies",
-                    subtitle = "Tap + to track renewal dates, premiums, and coverage."
+                    subtitle = "Tap Add Policy to track renewal dates, premiums, and coverage.",
+                    icon = Icons.Rounded.HealthAndSafety,
+                    polygon = MaterialShapes.Flower
                 )
             }
         } else {
-            items(state.insurances, key = { it.id }) { policy ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+            item { ExpressiveSectionHeader(title = "Policies", count = state.insurances.size) }
+            itemsIndexed(state.insurances, key = { _, p -> p.id }) { index, policy ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = expressiveGroupedItemShape(index, state.insurances.size),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(policy.policyName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(policy.policyName, style = MaterialTheme.typography.titleMediumEmphasized)
                                 Text(
                                     text = listOfNotNull(policy.provider, policy.policyType, policy.insuredMemberName).joinToString(" • "),
                                     style = MaterialTheme.typography.bodySmall,
@@ -437,28 +614,53 @@ private fun InsuranceTabContent(
                                 )
                             }
                             IconButton(onClick = { viewModel.deleteInsurance(policy.id) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete policy")
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete policy")
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            ) {
+                                Text(
+                                    text = "Renewal ${policy.renewalDate}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ) {
+                                Text(
+                                    text = "Cover ${Formatters.formatMoney(policy.coverageAmount, currency)}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
                             }
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Renewal: ${policy.renewalDate}  •  Premium: ${Formatters.formatMoney(policy.premiumAmount, currency)} (${policy.premiumFrequency})",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Text(
-                            text = "Coverage: ${Formatters.formatMoney(policy.coverageAmount, currency)}",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
+                            text = "Premium: ${Formatters.formatMoney(policy.premiumAmount, currency)} (${policy.premiumFrequency.replace("_", " ")})",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 }
             }
         }
-        item { Spacer(Modifier.height(72.dp)) }
+        item { Spacer(Modifier.height(84.dp)) }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun InvestmentsTabContent(
     state: FinanceUiState,
@@ -479,6 +681,8 @@ private fun InvestmentsTabContent(
                 StatCard(
                     title = "Total Invested",
                     value = Formatters.formatMoney(state.totalInvested, currency),
+                    icon = Icons.Rounded.AccountBalanceWallet,
+                    badgePolygon = MaterialShapes.Cookie9Sided,
                     modifier = Modifier.weight(1f)
                 )
                 StatCard(
@@ -486,6 +690,8 @@ private fun InvestmentsTabContent(
                     value = Formatters.formatMoney(state.totalCurrentValue, currency),
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    icon = Icons.AutoMirrored.Rounded.TrendingUp,
+                    badgePolygon = MaterialShapes.Sunny,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -496,6 +702,7 @@ private fun InvestmentsTabContent(
                     FilterChip(
                         selected = state.selectedInvestmentFilter == null,
                         onClick = { viewModel.setInvestmentFilter(null) },
+                        shape = CircleShape,
                         label = { Text("All") }
                     )
                 }
@@ -503,6 +710,7 @@ private fun InvestmentsTabContent(
                     FilterChip(
                         selected = state.selectedInvestmentFilter == code,
                         onClick = { viewModel.setInvestmentFilter(code) },
+                        shape = CircleShape,
                         label = { Text(label) }
                     )
                 }
@@ -512,19 +720,29 @@ private fun InvestmentsTabContent(
             item {
                 EmptyStateView(
                     title = "No investments tracked",
-                    subtitle = "Tap + to add FD, Mutual Funds, Stocks, PPF, Gold, SIPs, and maturity dates."
+                    subtitle = "Tap Add Investment to log FDs, Mutual Funds, Stocks, PPF, Gold, SIPs, and maturity dates.",
+                    icon = Icons.AutoMirrored.Rounded.TrendingUp,
+                    polygon = MaterialShapes.Sunny
                 )
             }
         } else {
-            items(filtered, key = { it.id }) { inv ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+            item { ExpressiveSectionHeader(title = "Holdings", count = filtered.size) }
+            itemsIndexed(filtered, key = { _, inv -> inv.id }) { index, inv ->
+                val cur = inv.currentValue ?: inv.investedAmount
+                val gainPct = if (inv.investedAmount > 0) ((cur - inv.investedAmount) / inv.investedAmount) * 100.0 else null
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = expressiveGroupedItemShape(index, filtered.size),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(inv.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(inv.name, style = MaterialTheme.typography.titleMediumEmphasized)
                                 Text(
                                     text = listOfNotNull(
                                         inv.investmentType.replace("_", " "),
@@ -535,22 +753,54 @@ private fun InvestmentsTabContent(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                            if (gainPct != null && inv.currentValue != null) {
+                                val positive = gainPct >= 0.0
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (positive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = if (positive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                                ) {
+                                    val sign = if (positive) "+" else ""
+                                    Text(
+                                        text = "$sign${String.format(Locale.US, "%.1f", gainPct)}%",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
                             IconButton(onClick = { viewModel.deleteInvestment(inv.id) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete investment")
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete investment")
                             }
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text("Invested: ${Formatters.formatMoney(inv.investedAmount, currency)}", fontWeight = FontWeight.SemiBold)
-                            val cur = inv.currentValue ?: inv.investedAmount
-                            Text(
-                                "Current: ${Formatters.formatMoney(cur, currency)}",
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ) {
+                                Column(Modifier.padding(10.dp)) {
+                                    Text("Invested", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(Formatters.formatMoney(inv.investedAmount, currency), style = MaterialTheme.typography.titleMediumEmphasized)
+                                }
+                            }
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ) {
+                                Column(Modifier.padding(10.dp)) {
+                                    Text("Current Value", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        Formatters.formatMoney(cur, currency),
+                                        style = MaterialTheme.typography.titleMediumEmphasized,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
                         }
                         val details = buildList {
                             if (inv.expectedReturnRate != null) add("Exp. Return: ${inv.expectedReturnRate}%")
@@ -560,7 +810,7 @@ private fun InvestmentsTabContent(
                             if (!inv.ownerName.isNullOrBlank()) add("Owner: ${inv.ownerName}")
                         }
                         if (details.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = details.joinToString(" • "),
                                 style = MaterialTheme.typography.bodySmall,
@@ -571,6 +821,6 @@ private fun InvestmentsTabContent(
                 }
             }
         }
-        item { Spacer(Modifier.height(72.dp)) }
+        item { Spacer(Modifier.height(84.dp)) }
     }
 }

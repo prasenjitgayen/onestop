@@ -1,5 +1,6 @@
 package pg.dev.onestop.feature.auth
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -10,28 +11,27 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.VpnKey
+import androidx.compose.material.icons.rounded.CurrencyExchange
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,13 +42,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import pg.dev.onestop.core.ui.components.ErrorBanner
+import pg.dev.onestop.core.ui.components.ExpressiveConnectedToggleRow
+import pg.dev.onestop.core.ui.components.ExpressiveInputShape
+import pg.dev.onestop.core.ui.components.ExpressiveShapeIconBadge
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AuthScreen(viewModel: AuthViewModel) {
     val state by viewModel.uiState.collectAsState()
@@ -61,87 +65,98 @@ fun AuthScreen(viewModel: AuthViewModel) {
     var inviteCode by rememberSaveable { mutableStateOf("") }
     var currencyCode by rememberSaveable { mutableStateOf("INR") }
 
-    Scaffold { innerPadding ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.surface) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = 20.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(64.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Home,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            ExpressiveShapeIconBadge(
+                icon = Icons.Rounded.Home,
+                polygon = MaterialShapes.Cookie9Sided,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                size = 86.dp,
+                iconSize = 40.dp
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             Text(
                 text = "OneStop",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.displaySmallEmphasized,
+                color = MaterialTheme.colorScheme.onSurface
             )
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Private Family Hub for Finance, Grocery, Health & Tours",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 12.dp)
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(26.dp))
 
             val modes = listOf(
                 AuthMode.LOGIN to "Sign In",
                 AuthMode.CREATE_FAMILY to "New Family",
                 AuthMode.JOIN_FAMILY to "Join Invite"
             )
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                modes.forEachIndexed { idx, (mode, label) ->
-                    SegmentedButton(
-                        selected = state.mode == mode,
-                        onClick = { viewModel.setMode(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index = idx, count = modes.size)
-                    ) {
-                        Text(label, maxLines = 1)
-                    }
-                }
-            }
+            val selectedIndex = modes.indexOfFirst { it.first == state.mode }.coerceAtLeast(0)
+            ExpressiveConnectedToggleRow(
+                options = modes.map { it.second },
+                selectedIndex = selectedIndex,
+                onSelect = { idx -> viewModel.setMode(modes[idx].first) }
+            )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             if (state.error != null) {
                 ErrorBanner(
                     message = state.error!!,
                     onDismiss = viewModel::clearError
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
             }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    Text(
+                        text = when (state.mode) {
+                            AuthMode.LOGIN -> "Welcome back"
+                            AuthMode.CREATE_FAMILY -> "Start your family space"
+                            AuthMode.JOIN_FAMILY -> "Accept family invite"
+                        },
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
                     when (state.mode) {
                         AuthMode.CREATE_FAMILY -> {
                             OutlinedTextField(
                                 value = familyName,
                                 onValueChange = { familyName = it },
                                 label = { Text("Family Name (e.g. Sharma Family)") },
-                                leadingIcon = { Icon(Icons.Default.Home, null) },
+                                leadingIcon = { Icon(Icons.Rounded.Home, null) },
+                                shape = ExpressiveInputShape,
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -149,7 +164,8 @@ fun AuthScreen(viewModel: AuthViewModel) {
                                 value = fullName,
                                 onValueChange = { fullName = it },
                                 label = { Text("Your Full Name") },
-                                leadingIcon = { Icon(Icons.Default.Person, null) },
+                                leadingIcon = { Icon(Icons.Rounded.Person, null) },
+                                shape = ExpressiveInputShape,
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -158,8 +174,9 @@ fun AuthScreen(viewModel: AuthViewModel) {
                             OutlinedTextField(
                                 value = inviteCode,
                                 onValueChange = { inviteCode = it.uppercase() },
-                                label = { Text("6-Character Family Invite Code") },
-                                leadingIcon = { Icon(Icons.Default.VpnKey, null) },
+                                label = { Text("6-Character Invite Code") },
+                                leadingIcon = { Icon(Icons.Rounded.VpnKey, null) },
+                                shape = ExpressiveInputShape,
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -167,7 +184,8 @@ fun AuthScreen(viewModel: AuthViewModel) {
                                 value = fullName,
                                 onValueChange = { fullName = it },
                                 label = { Text("Your Full Name") },
-                                leadingIcon = { Icon(Icons.Default.Person, null) },
+                                leadingIcon = { Icon(Icons.Rounded.Person, null) },
+                                shape = ExpressiveInputShape,
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -180,8 +198,9 @@ fun AuthScreen(viewModel: AuthViewModel) {
                         onValueChange = { mobile = it },
                         label = { Text("Mobile Number") },
                         placeholder = { Text("+919876543210 or 10 digits") },
-                        leadingIcon = { Icon(Icons.Default.Phone, null) },
+                        leadingIcon = { Icon(Icons.Rounded.Phone, null) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        shape = ExpressiveInputShape,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -190,16 +209,17 @@ fun AuthScreen(viewModel: AuthViewModel) {
                         value = password,
                         onValueChange = { password = it },
                         label = { Text("Password or MPIN") },
-                        leadingIcon = { Icon(Icons.Default.Lock, null) },
+                        leadingIcon = { Icon(Icons.Rounded.Lock, null) },
                         trailingIcon = {
                             IconButton(onClick = { showPassword = !showPassword }) {
                                 Icon(
-                                    imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                     contentDescription = if (showPassword) "Hide password" else "Show password"
                                 )
                             }
                         },
                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                        shape = ExpressiveInputShape,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -209,12 +229,14 @@ fun AuthScreen(viewModel: AuthViewModel) {
                             value = currencyCode,
                             onValueChange = { currencyCode = it.uppercase().take(5) },
                             label = { Text("Currency Code (INR, USD, EUR...)") },
+                            leadingIcon = { Icon(Icons.Rounded.CurrencyExchange, null) },
+                            shape = ExpressiveInputShape,
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     Button(
                         onClick = {
@@ -229,23 +251,24 @@ fun AuthScreen(viewModel: AuthViewModel) {
                             }
                         },
                         enabled = !state.isLoading,
+                        shape = CircleShape,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .height(56.dp)
                     ) {
                         if (state.isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                strokeWidth = 2.dp,
+                            LoadingIndicator(
+                                modifier = Modifier.size(28.dp),
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                         } else {
                             Text(
-                                when (state.mode) {
+                                text = when (state.mode) {
                                     AuthMode.LOGIN -> "Sign In"
                                     AuthMode.CREATE_FAMILY -> "Create Family Account"
                                     AuthMode.JOIN_FAMILY -> "Join Family"
-                                }
+                                },
+                                style = MaterialTheme.typography.titleMediumEmphasized
                             )
                         }
                     }

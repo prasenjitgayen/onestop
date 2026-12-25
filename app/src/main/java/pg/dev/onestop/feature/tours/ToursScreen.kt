@@ -14,36 +14,50 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FlightTakeoff
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DirectionsBus
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.FlightTakeoff
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Train
+import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,6 +67,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -60,13 +77,27 @@ import pg.dev.onestop.core.network.TourExpensePayerInput
 import pg.dev.onestop.core.network.TourParticipantDto
 import pg.dev.onestop.core.ui.components.EmptyStateView
 import pg.dev.onestop.core.ui.components.ErrorBanner
+import pg.dev.onestop.core.ui.components.ExpressiveInputShape
+import pg.dev.onestop.core.ui.components.ExpressiveSectionHeader
+import pg.dev.onestop.core.ui.components.ExpressiveShapeIconBadge
 import pg.dev.onestop.core.ui.components.Formatters
 import pg.dev.onestop.core.ui.components.LoadingView
 import pg.dev.onestop.core.ui.components.StatCard
+import pg.dev.onestop.core.ui.components.expressiveGroupedItemShape
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
 private val JOURNEY_MODES = listOf("Car", "Train", "Flight", "Bus", "Bike", "Other")
+
+private fun journeyIcon(mode: String): ImageVector = when (mode.lowercase()) {
+    "car" -> Icons.Rounded.DirectionsCar
+    "train" -> Icons.Rounded.Train
+    "flight" -> Icons.Rounded.FlightTakeoff
+    "bus" -> Icons.Rounded.DirectionsBus
+    "bike" -> Icons.Rounded.TwoWheeler
+    else -> Icons.Rounded.FlightTakeoff
+}
 
 @Composable
 fun ToursScreen(
@@ -90,7 +121,7 @@ fun ToursScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ToursListScreen(
     state: ToursUiState,
@@ -100,24 +131,41 @@ private fun ToursListScreen(
     var showCreateDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
-                title = { Text("Tour Expense Details", fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                title = {
+                    Text(
+                        "Family Tours",
+                        style = MaterialTheme.typography.headlineSmallEmphasized
+                    )
+                },
                 actions = {
-                    IconButton(onClick = viewModel::refreshTours) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                    FilledTonalIconButton(
+                        onClick = viewModel::refreshTours,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh")
                     }
+                    Spacer(Modifier.width(8.dp))
                 }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showCreateDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Create tour")
-            }
+            ExtendedFloatingActionButton(
+                onClick = { showCreateDialog = true },
+                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                text = { Text("Create Tour") },
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            )
         }
     ) { innerPadding ->
         if (state.isLoading && state.tours.isEmpty()) {
-            LoadingView(Modifier.padding(innerPadding))
+            LoadingView(Modifier.padding(innerPadding), label = "Loading tours…")
             return@Scaffold
         }
 
@@ -136,49 +184,81 @@ private fun ToursListScreen(
                 item {
                     EmptyStateView(
                         title = "No family tours yet",
-                        subtitle = "Tap + to create a tour with destination, dates, mode of journey, and participants.",
-                        icon = Icons.Default.FlightTakeoff
+                        subtitle = "Tap Create Tour to plan a trip with destination, dates, mode of journey, and participants.",
+                        icon = Icons.Rounded.FlightTakeoff,
+                        polygon = MaterialShapes.Sunny
                     )
                 }
             } else {
-                items(state.tours, key = { it.id }) { tour ->
+                item { ExpressiveSectionHeader(title = "Your Trips", count = state.tours.size) }
+                itemsIndexed(state.tours, key = { _, t -> t.id }) { _, tour ->
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { viewModel.openTour(tour.id) }
+                            .clip(MaterialTheme.shapes.large)
+                            .clickable { viewModel.openTour(tour.id) },
+                        shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
+                        Column(modifier = Modifier.padding(18.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
+                                ExpressiveShapeIconBadge(
+                                    icon = journeyIcon(tour.modeOfJourney),
+                                    polygon = MaterialShapes.Sunny,
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    size = 48.dp,
+                                    iconSize = 22.dp
+                                )
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(tour.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text(tour.title, style = MaterialTheme.typography.titleLargeEmphasized)
                                     Text(
-                                        text = "${tour.destination}  •  ${tour.startDate} to ${tour.endDate}",
+                                        text = "${tour.destination} • ${tour.startDate} to ${tour.endDate}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                AssistChip(onClick = {}, label = { Text(tour.modeOfJourney) })
                                 IconButton(onClick = { viewModel.deleteTour(tour.id) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete tour")
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete tour")
                                 }
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                    ) {
+                                        Text(
+                                            text = tour.modeOfJourney,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                    ) {
+                                        Text(
+                                            text = "${tour.participantCount} people",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
                                 Text(
-                                    text = "${tour.participantCount} participants",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = "Total: ${Formatters.formatMoney(tour.totalExpense, currency)}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
+                                    text = Formatters.formatMoney(tour.totalExpense, currency),
+                                    style = MaterialTheme.typography.titleLargeEmphasized,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -186,7 +266,7 @@ private fun ToursListScreen(
                     }
                 }
             }
-            item { Spacer(Modifier.height(72.dp)) }
+            item { Spacer(Modifier.height(84.dp)) }
         }
     }
 
@@ -201,7 +281,7 @@ private fun ToursListScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TourDetailScreen(
     state: ToursUiState,
@@ -209,39 +289,64 @@ private fun TourDetailScreen(
     viewModel: ToursViewModel
 ) {
     val tour = state.selectedTour ?: return
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var showAddParticipant by remember { mutableStateOf(false) }
     var showAddExpense by remember { mutableStateOf(false) }
 
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
+                scrollBehavior = scrollBehavior,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
                 title = {
                     Column {
-                        Text(tour.title, fontWeight = FontWeight.Bold)
+                        Text(tour.title, style = MaterialTheme.typography.headlineMediumEmphasized)
                         Text(
                             text = "${tour.destination} • ${tour.modeOfJourney}",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = viewModel::closeTourDetail) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to tours")
+                    FilledTonalIconButton(
+                        onClick = viewModel::closeTourDetail,
+                        modifier = Modifier.padding(start = 8.dp),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to tours")
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showAddParticipant = true }) {
-                        Icon(Icons.Default.PersonAdd, contentDescription = "Add participant")
+                    FilledTonalIconButton(
+                        onClick = { showAddParticipant = true },
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    ) {
+                        Icon(Icons.Rounded.PersonAdd, contentDescription = "Add participant")
                     }
+                    Spacer(Modifier.width(8.dp))
                 }
             )
         },
         floatingActionButton = {
             if (state.participants.isNotEmpty()) {
-                FloatingActionButton(onClick = { showAddExpense = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Add tour expense")
-                }
+                ExtendedFloatingActionButton(
+                    onClick = { showAddExpense = true },
+                    icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                    text = { Text("Add Expense") },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             }
         }
     ) { innerPadding ->
@@ -262,6 +367,8 @@ private fun TourDetailScreen(
                         title = "Total Tour Spend",
                         value = Formatters.formatMoney(tour.totalExpense, currency),
                         subtitle = "${tour.startDate} → ${tour.endDate}",
+                        icon = journeyIcon(tour.modeOfJourney),
+                        badgePolygon = MaterialShapes.Sunny,
                         modifier = Modifier.weight(1f)
                     )
                     StatCard(
@@ -270,20 +377,22 @@ private fun TourDetailScreen(
                         subtitle = "${state.participants.size} participants",
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        icon = Icons.Rounded.Group,
+                        badgePolygon = MaterialShapes.Clover4Leaf,
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
 
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Participants", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = { showAddParticipant = true }) { Text("+ Add") }
-                }
+                ExpressiveSectionHeader(
+                    title = "Participants",
+                    count = state.participants.size,
+                    trailing = {
+                        TextButton(onClick = { showAddParticipant = true }) { Text("+ Add") }
+                    }
+                )
+                Spacer(Modifier.height(6.dp))
                 if (state.participants.isEmpty()) {
                     Text(
                         "Add participants first to record multi-payer expenses.",
@@ -291,39 +400,54 @@ private fun TourDetailScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         state.participants.forEach { p ->
-                            AssistChip(onClick = {}, label = { Text(p.participantName) })
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ) {
+                                Text(
+                                    text = p.participantName,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
 
             item {
-                Text(
-                    text = "Tour Expenses (${state.expenses.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Spacer(Modifier.height(4.dp))
+                ExpressiveSectionHeader(title = "Tour Expenses", count = state.expenses.size)
             }
 
             if (state.expenses.isEmpty()) {
                 item {
                     EmptyStateView(
                         title = "No tour expenses yet",
-                        subtitle = "Tap + to add an expense paid by one or multiple participants."
+                        subtitle = "Tap Add Expense to record an item paid by one or multiple participants.",
+                        icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                        polygon = MaterialShapes.SoftBurst
                     )
                 }
             } else {
-                items(state.expenses, key = { it.id }) { exp ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(14.dp)) {
+                itemsIndexed(state.expenses, key = { _, e -> e.id }) { index, exp ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = expressiveGroupedItemShape(index, state.expenses.size),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(exp.item, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(exp.item, style = MaterialTheme.typography.titleMediumEmphasized)
                                     Text(
                                         text = listOfNotNull(exp.category, exp.expenseDate).joinToString(" • "),
                                         style = MaterialTheme.typography.bodySmall,
@@ -332,22 +456,34 @@ private fun TourDetailScreen(
                                 }
                                 Text(
                                     text = Formatters.formatMoney(exp.totalAmount, currency),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleMediumEmphasized,
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                                 IconButton(onClick = { viewModel.deleteExpense(exp.id) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete tour expense")
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete tour expense")
                                 }
                             }
                             if (exp.payers.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "Paid by: " + exp.payers.joinToString("  •  ") {
-                                        "${it.participantName} (${Formatters.formatMoney(it.paidAmount, currency)})"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    exp.payers.forEach { payer ->
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        ) {
+                                            Text(
+                                                text = "${payer.participantName}: ${Formatters.formatMoney(payer.paidAmount, currency)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -360,32 +496,99 @@ private fun TourDetailScreen(
                         Spacer(modifier = Modifier.height(6.dp))
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                            shape = MaterialTheme.shapes.large,
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
                         ) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Settlement Breakdown", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Column(
+                                modifier = Modifier.padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    "Settlement Breakdown",
+                                    style = MaterialTheme.typography.titleLargeEmphasized,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
                                 settle.balances.forEach { b ->
                                     val sign = if (b.netBalance >= 0) "+" else ""
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("${b.participantName} (Paid ${Formatters.formatMoney(b.totalPaid, currency)})")
-                                        Text(
-                                            text = "$sign${Formatters.formatMoney(b.netBalance, currency)}",
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = if (b.netBalance >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                                        )
+                                        Column {
+                                            Text(
+                                                text = b.participantName,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                                            )
+                                            Text(
+                                                text = "Paid ${Formatters.formatMoney(b.totalPaid, currency)}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.78f)
+                                            )
+                                        }
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = if (b.netBalance >= 0) {
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.errorContainer
+                                            },
+                                            contentColor = if (b.netBalance >= 0) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onErrorContainer
+                                            }
+                                        ) {
+                                            Text(
+                                                text = "$sign${Formatters.formatMoney(b.netBalance, currency)}",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
                                     }
                                 }
                                 if (settle.transfers.isNotEmpty()) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                                    Text("Suggested Transfers", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                    HorizontalDivider(
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.16f)
+                                    )
+                                    Text(
+                                        "Suggested Transfers",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
                                     settle.transfers.forEach { t ->
-                                        Text(
-                                            text = "• ${t.fromParticipantName} pays ${t.toParticipantName}: ${Formatters.formatMoney(t.amount, currency)}",
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
+                                        Surface(
+                                            shape = MaterialTheme.shapes.medium,
+                                            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.75f)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(t.fromParticipantName, fontWeight = FontWeight.SemiBold)
+                                                    Icon(
+                                                        Icons.AutoMirrored.Rounded.ArrowForward,
+                                                        contentDescription = "pays",
+                                                        tint = MaterialTheme.colorScheme.primary
+                                                    )
+                                                    Text(t.toParticipantName, fontWeight = FontWeight.SemiBold)
+                                                }
+                                                Text(
+                                                    text = Formatters.formatMoney(t.amount, currency),
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -394,7 +597,7 @@ private fun TourDetailScreen(
                 }
             }
 
-            item { Spacer(Modifier.height(72.dp)) }
+            item { Spacer(Modifier.height(84.dp)) }
         }
     }
 
@@ -421,7 +624,7 @@ private fun TourDetailScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CreateTourDialog(
     onDismiss: () -> Unit,
@@ -445,7 +648,19 @@ private fun CreateTourDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Create Tour") },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        icon = {
+            ExpressiveShapeIconBadge(
+                icon = Icons.Rounded.FlightTakeoff,
+                polygon = MaterialShapes.Sunny,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                size = 48.dp,
+                iconSize = 24.dp
+            )
+        },
+        title = { Text("Create Tour", style = MaterialTheme.typography.headlineSmallEmphasized) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -455,6 +670,7 @@ private fun CreateTourDialog(
                     value = destination,
                     onValueChange = { destination = it },
                     label = { Text("Destination (e.g. Manali, Goa)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -462,6 +678,7 @@ private fun CreateTourDialog(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Trip Title (optional)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -469,14 +686,16 @@ private fun CreateTourDialog(
                     OutlinedTextField(
                         value = startDate,
                         onValueChange = { startDate = it },
-                        label = { Text("Start YYYY-MM-DD") },
+                        label = { Text("Start") },
+                        shape = ExpressiveInputShape,
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = endDate,
                         onValueChange = { endDate = it },
-                        label = { Text("End YYYY-MM-DD") },
+                        label = { Text("End") },
+                        shape = ExpressiveInputShape,
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -487,6 +706,7 @@ private fun CreateTourDialog(
                         FilterChip(
                             selected = mode == m,
                             onClick = { mode = m },
+                            shape = CircleShape,
                             label = { Text(m) }
                         )
                     }
@@ -496,12 +716,14 @@ private fun CreateTourDialog(
                     onValueChange = { participantsCsv = it },
                     label = { Text("Participants (comma-separated)") },
                     placeholder = { Text("e.g. Dad, Mom, Priya, Uncle Ravi") },
+                    shape = ExpressiveInputShape,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text("Notes (optional)") },
+                    shape = ExpressiveInputShape,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -512,13 +734,15 @@ private fun CreateTourDialog(
                     val names = participantsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
                     onSubmit(title, destination, startDate, endDate, mode, names, notes)
                 },
-                enabled = destination.isNotBlank() && startDate.length == 10 && endDate.length == 10
+                enabled = destination.isNotBlank() && startDate.length == 10 && endDate.length == 10,
+                shape = CircleShape
             ) { Text("Create Tour") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AddParticipantDialog(
     onDismiss: () -> Unit,
@@ -527,23 +751,41 @@ private fun AddParticipantDialog(
     var name by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Tour Participant") },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        icon = {
+            ExpressiveShapeIconBadge(
+                icon = Icons.Rounded.PersonAdd,
+                polygon = MaterialShapes.Clover4Leaf,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                size = 48.dp,
+                iconSize = 24.dp
+            )
+        },
+        title = { Text("Add Tour Participant", style = MaterialTheme.typography.headlineSmallEmphasized) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text("Participant Name") },
+                shape = ExpressiveInputShape,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
-            Button(onClick = { onSubmit(name) }, enabled = name.isNotBlank()) { Text("Add") }
+            Button(
+                onClick = { onSubmit(name) },
+                enabled = name.isNotBlank(),
+                shape = CircleShape
+            ) { Text("Add") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AddMultiPayerExpenseDialog(
     participants: List<TourParticipantDto>,
@@ -564,7 +806,6 @@ private fun AddMultiPayerExpenseDialog(
     var date by remember { mutableStateOf(Formatters.todayIsoDate()) }
     var notes by remember { mutableStateOf("") }
 
-    // Map of participantId -> entered paid amount string; key presence means selected as payer
     val selectedPayers = remember {
         mutableStateMapOf<String, String>().apply {
             participants.firstOrNull()?.let { put(it.id, "") }
@@ -588,13 +829,25 @@ private fun AddMultiPayerExpenseDialog(
         ids.forEachIndexed { idx, id ->
             val sharePaise = base + if (idx == 0) remainder else 0L
             val value = sharePaise / 100.0
-            selectedPayers[id] = if (value % 1.0 == 0.0) value.toLong().toString() else "%.2f".format(value)
+            selectedPayers[id] = if (value % 1.0 == 0.0) value.toLong().toString() else String.format(Locale.US, "%.2f", value)
         }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Tour Expense") },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        icon = {
+            ExpressiveShapeIconBadge(
+                icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                polygon = MaterialShapes.SoftBurst,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                size = 48.dp,
+                iconSize = 24.dp
+            )
+        },
+        title = { Text("Add Tour Expense", style = MaterialTheme.typography.headlineSmallEmphasized) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -604,6 +857,7 @@ private fun AddMultiPayerExpenseDialog(
                     value = item,
                     onValueChange = { item = it },
                     label = { Text("Item (e.g. Hotel, Dinner, Fuel)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -618,6 +872,7 @@ private fun AddMultiPayerExpenseDialog(
                     },
                     label = { Text("Total Amount") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -626,13 +881,15 @@ private fun AddMultiPayerExpenseDialog(
                         value = category,
                         onValueChange = { category = it },
                         label = { Text("Category") },
+                        shape = ExpressiveInputShape,
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = date,
                         onValueChange = { date = it },
-                        label = { Text("Date YYYY-MM-DD") },
+                        label = { Text("Date") },
+                        shape = ExpressiveInputShape,
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -643,8 +900,12 @@ private fun AddMultiPayerExpenseDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Paid By (select 1 or more)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    OutlinedButton(onClick = { splitEqually() }, enabled = totalAmount > 0 && selectedPayers.isNotEmpty()) {
+                    Text("Paid By (1 or more)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    FilledTonalButton(
+                        onClick = { splitEqually() },
+                        enabled = totalAmount > 0 && selectedPayers.isNotEmpty(),
+                        shape = CircleShape
+                    ) {
                         Text("Split Equally")
                     }
                 }
@@ -674,6 +935,7 @@ private fun AddMultiPayerExpenseDialog(
                                 onValueChange = { selectedPayers[p.id] = it },
                                 label = { Text("Paid") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                shape = ExpressiveInputShape,
                                 singleLine = true,
                                 modifier = Modifier.width(110.dp)
                             )
@@ -681,21 +943,28 @@ private fun AddMultiPayerExpenseDialog(
                     }
                 }
 
-                Text(
-                    text = if (abs(remaining) <= 0.01 && totalAmount > 0) {
-                        "Payer total matches (${Formatters.formatMoney(payerSum, currency)})"
-                    } else {
-                        "Remaining to allocate: ${Formatters.formatMoney(remaining, currency)}"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (abs(remaining) <= 0.01 && totalAmount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                    fontWeight = FontWeight.Medium
-                )
+                val matched = abs(remaining) <= 0.01 && totalAmount > 0
+                Surface(
+                    shape = CircleShape,
+                    color = if (matched) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+                    contentColor = if (matched) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                ) {
+                    Text(
+                        text = if (matched) {
+                            "Payer total matches (${Formatters.formatMoney(payerSum, currency)})"
+                        } else {
+                            "Remaining: ${Formatters.formatMoney(remaining, currency)}"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
 
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text("Notes (optional)") },
+                    shape = ExpressiveInputShape,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -711,7 +980,8 @@ private fun AddMultiPayerExpenseDialog(
                     }
                     onSubmit(item, totalAmount, category, date, notes, inputs)
                 },
-                enabled = item.isNotBlank() && date.length == 10 && validPayers
+                enabled = item.isNotBlank() && date.length == 10 && validPayers,
+                shape = CircleShape
             ) { Text("Save Expense") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }

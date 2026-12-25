@@ -12,31 +12,38 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,6 +52,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -53,11 +62,17 @@ import androidx.compose.ui.unit.dp
 import pg.dev.onestop.core.network.FamilyInviteDto
 import pg.dev.onestop.core.network.FamilyMemberDto
 import pg.dev.onestop.core.ui.components.ConfirmDialog
+import pg.dev.onestop.core.ui.components.EmptyStateView
 import pg.dev.onestop.core.ui.components.ErrorBanner
+import pg.dev.onestop.core.ui.components.ExpressiveInputShape
+import pg.dev.onestop.core.ui.components.ExpressiveSectionHeader
+import pg.dev.onestop.core.ui.components.ExpressiveShapeBadge
+import pg.dev.onestop.core.ui.components.ExpressiveShapeIconBadge
 import pg.dev.onestop.core.ui.components.Formatters
 import pg.dev.onestop.core.ui.components.LoadingView
+import pg.dev.onestop.core.ui.components.expressiveGroupedItemShape
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FamilyScreen(
     viewModel: FamilyViewModel,
@@ -65,35 +80,71 @@ fun FamilyScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var showInviteDialog by remember { mutableStateOf(false) }
     var showPasswordDialog by remember { mutableStateOf(false) }
     var memberToRemove by remember { mutableStateOf<FamilyMemberDto?>(null) }
 
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
-                title = { Text(state.family?.name ?: "Family & Security") },
+            LargeTopAppBar(
+                scrollBehavior = scrollBehavior,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                title = {
+                    Text(
+                        text = state.family?.name ?: "Family & Security",
+                        style = MaterialTheme.typography.headlineMediumEmphasized
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    FilledTonalIconButton(
+                        onClick = onBack,
+                        modifier = Modifier.padding(start = 8.dp),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showPasswordDialog = true }) {
-                        Icon(Icons.Default.Key, contentDescription = "Change Password")
+                    FilledTonalIconButton(
+                        onClick = { showPasswordDialog = true },
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                    ) {
+                        Icon(Icons.Rounded.Key, contentDescription = "Change Password")
                     }
-                    IconButton(onClick = { viewModel.logout(false) }) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign Out")
+                    Spacer(Modifier.width(4.dp))
+                    FilledTonalIconButton(
+                        onClick = { viewModel.logout(false) },
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = "Sign Out")
                     }
+                    Spacer(Modifier.width(8.dp))
                 }
             )
         },
         floatingActionButton = {
             if (viewModel.isAdmin) {
-                FloatingActionButton(onClick = { showInviteDialog = true }) {
-                    Icon(Icons.Default.PersonAdd, contentDescription = "Invite family member")
-                }
+                ExtendedFloatingActionButton(
+                    onClick = { showInviteDialog = true },
+                    icon = { Icon(Icons.Rounded.PersonAdd, contentDescription = null) },
+                    text = { Text("Invite Member") },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             }
         }
     ) { innerPadding ->
@@ -118,6 +169,7 @@ fun FamilyScreen(
             if (state.message != null) {
                 item {
                     Card(
+                        shape = MaterialTheme.shapes.large,
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -126,10 +178,16 @@ fun FamilyScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text(state.message!!, modifier = Modifier.weight(1f))
+                            Icon(Icons.Rounded.CheckCircle, contentDescription = null)
+                            Text(
+                                text = state.message!!,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f)
+                            )
                             TextButton(onClick = viewModel::dismissFeedback) { Text("OK") }
                         }
                     }
@@ -137,53 +195,97 @@ fun FamilyScreen(
             }
 
             item {
-                Text(
-                    text = "Family Members (${state.members.count { it.isActive }})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                ExpressiveSectionHeader(
+                    title = "Family Members",
+                    count = state.members.count { it.isActive }
                 )
             }
 
-            items(state.members, key = { it.id }) { member ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+            itemsIndexed(state.members, key = { _, m -> m.id }) { index, member ->
+                val shape = expressiveGroupedItemShape(index, state.members.size)
+                val initial = member.fullName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = shape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
+                        ExpressiveShapeBadge(
+                            polygon = if (member.role == "ADMIN") MaterialShapes.Cookie9Sided else MaterialShapes.Clover4Leaf,
+                            containerColor = if (member.role == "ADMIN") {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.tertiaryContainer
+                            },
+                            contentColor = if (member.role == "ADMIN") {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onTertiaryContainer
+                            },
+                            size = 46.dp
+                        ) {
+                            Text(
+                                text = initial,
+                                style = MaterialTheme.typography.titleMediumEmphasized
+                            )
+                        }
+
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 Text(
                                     text = member.fullName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = MaterialTheme.typography.titleMediumEmphasized
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                AssistChip(
-                                    onClick = {},
-                                    label = {
-                                        Text(
-                                            if (!member.isActive) "Removed"
-                                            else if (member.role == "ADMIN") "Creator"
-                                            else "Member"
-                                        )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = when {
+                                        !member.isActive -> MaterialTheme.colorScheme.errorContainer
+                                        member.role == "ADMIN" -> MaterialTheme.colorScheme.primaryContainer
+                                        else -> MaterialTheme.colorScheme.secondaryContainer
+                                    },
+                                    contentColor = when {
+                                        !member.isActive -> MaterialTheme.colorScheme.onErrorContainer
+                                        member.role == "ADMIN" -> MaterialTheme.colorScheme.onPrimaryContainer
+                                        else -> MaterialTheme.colorScheme.onSecondaryContainer
                                     }
-                                )
+                                ) {
+                                    Text(
+                                        text = when {
+                                            !member.isActive -> "Removed"
+                                            member.role == "ADMIN" -> "Creator"
+                                            else -> "Member"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                    )
+                                }
                             }
+                            Spacer(Modifier.height(2.dp))
                             Text(
                                 text = member.mobileNumber,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+
                         if (viewModel.isAdmin && member.isActive && member.id != viewModel.currentUserId) {
-                            IconButton(onClick = { memberToRemove = member }) {
-                                Icon(
-                                    Icons.Default.Delete,
-                                    contentDescription = "Remove member",
-                                    tint = MaterialTheme.colorScheme.error
+                            FilledTonalIconButton(
+                                onClick = { memberToRemove = member },
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
                                 )
+                            ) {
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove member")
                             }
                         }
                     }
@@ -193,34 +295,26 @@ fun FamilyScreen(
             if (viewModel.isAdmin) {
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Mobile Number Invites",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        TextButton(onClick = { showInviteDialog = true }) {
-                            Text("+ Invite")
-                        }
-                    }
+                    ExpressiveSectionHeader(
+                        title = "Mobile Number Invites",
+                        count = state.invites.size
+                    )
                 }
 
                 if (state.invites.isEmpty()) {
                     item {
-                        Text(
-                            text = "No invites sent yet. Tap + to invite a family member by mobile number.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        EmptyStateView(
+                            title = "No invites sent yet",
+                            subtitle = "Tap Invite Member to generate a 6-character code for a family member's mobile number.",
+                            icon = Icons.Rounded.PersonAdd,
+                            polygon = MaterialShapes.Clover4Leaf
                         )
                     }
                 } else {
-                    items(state.invites, key = { it.id }) { invite ->
+                    itemsIndexed(state.invites, key = { _, inv -> inv.id }) { index, invite ->
                         InviteCard(
                             invite = invite,
+                            shape = expressiveGroupedItemShape(index, state.invites.size),
                             familyName = state.family?.name ?: "OneStop Family",
                             onShare = {
                                 val text = "You're invited to join ${state.family?.name ?: "our family"} on OneStop!\n" +
@@ -238,16 +332,19 @@ fun FamilyScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 OutlinedButton(
                     onClick = { viewModel.logout(allDevices = true) },
-                    modifier = Modifier.fillMaxWidth()
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
+                    Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Sign Out From All Devices")
+                    Text("Sign Out From All Devices", style = MaterialTheme.typography.labelLarge)
                 }
-                Spacer(modifier = Modifier.height(72.dp))
+                Spacer(modifier = Modifier.height(84.dp))
             }
         }
     }
@@ -286,15 +383,21 @@ fun FamilyScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun InviteCard(
     invite: FamilyInviteDto,
+    shape: Shape,
     familyName: String,
     onShare: () -> Unit,
     onRevoke: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp)) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -303,8 +406,7 @@ private fun InviteCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = invite.inviteeName?.ifBlank { null } ?: invite.mobileNumber,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMediumEmphasized
                     )
                     Text(
                         text = invite.mobileNumber,
@@ -312,24 +414,53 @@ private fun InviteCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                AssistChip(onClick = {}, label = { Text(invite.status) })
+                Surface(
+                    shape = CircleShape,
+                    color = if (invite.status == "PENDING") {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    },
+                    contentColor = if (invite.status == "PENDING") {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                ) {
+                    Text(
+                        text = invite.status,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Code: ${invite.inviteCode}",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ) {
+                    Text(
+                        text = "Code: ${invite.inviteCode}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
                 if (invite.status == "PENDING") {
-                    Row {
-                        IconButton(onClick = onShare) {
-                            Icon(Icons.Default.Share, contentDescription = "Share invite for $familyName")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        FilledTonalButton(onClick = onShare) {
+                            Icon(Icons.Rounded.Share, contentDescription = "Share invite for $familyName")
+                            Spacer(Modifier.width(6.dp))
+                            Text("Share")
                         }
                         TextButton(onClick = onRevoke) {
                             Text("Revoke", color = MaterialTheme.colorScheme.error)
@@ -347,6 +478,7 @@ private fun InviteCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun InviteMemberDialog(
     onDismiss: () -> Unit,
@@ -357,12 +489,25 @@ private fun InviteMemberDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Invite Family Member") },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        icon = {
+            ExpressiveShapeIconBadge(
+                icon = Icons.Rounded.PersonAdd,
+                polygon = MaterialShapes.Cookie9Sided,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                size = 48.dp,
+                iconSize = 24.dp
+            )
+        },
+        title = { Text("Invite Family Member", style = MaterialTheme.typography.headlineSmallEmphasized) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     "Only invited mobile numbers can register and edit your family's records.",
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = mobile,
@@ -370,6 +515,7 @@ private fun InviteMemberDialog(
                     label = { Text("Mobile Number") },
                     placeholder = { Text("+919876543210 or 10 digits") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -377,6 +523,7 @@ private fun InviteMemberDialog(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Member Name (optional)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -394,6 +541,7 @@ private fun InviteMemberDialog(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ChangePasswordDialog(
     onDismiss: () -> Unit,
@@ -404,14 +552,27 @@ private fun ChangePasswordDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Change Password / MPIN") },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        icon = {
+            ExpressiveShapeIconBadge(
+                icon = Icons.Rounded.Key,
+                polygon = MaterialShapes.Clover4Leaf,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                size = 48.dp,
+                iconSize = 24.dp
+            )
+        },
+        title = { Text("Change Password / MPIN", style = MaterialTheme.typography.headlineSmallEmphasized) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = current,
                     onValueChange = { current = it },
                     label = { Text("Current Password") },
                     visualTransformation = PasswordVisualTransformation(),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -420,6 +581,7 @@ private fun ChangePasswordDialog(
                     onValueChange = { next = it },
                     label = { Text("New Password (min 4 chars)") },
                     visualTransformation = PasswordVisualTransformation(),
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

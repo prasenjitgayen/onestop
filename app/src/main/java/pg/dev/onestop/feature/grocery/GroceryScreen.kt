@@ -11,30 +11,38 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddShoppingCart
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AddShoppingCart
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.ShoppingBasket
+import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -43,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
@@ -50,31 +59,57 @@ import androidx.compose.ui.unit.dp
 import pg.dev.onestop.core.network.GroceryRequirementDto
 import pg.dev.onestop.core.ui.components.EmptyStateView
 import pg.dev.onestop.core.ui.components.ErrorBanner
+import pg.dev.onestop.core.ui.components.ExpressiveConnectedToggleRow
+import pg.dev.onestop.core.ui.components.ExpressiveInputShape
+import pg.dev.onestop.core.ui.components.ExpressiveSectionHeader
+import pg.dev.onestop.core.ui.components.ExpressiveShapeIconBadge
+import pg.dev.onestop.core.ui.components.ExpressiveWavyProgress
 import pg.dev.onestop.core.ui.components.Formatters
 import pg.dev.onestop.core.ui.components.LoadingView
 import pg.dev.onestop.core.ui.components.MonthSelectorBar
+import pg.dev.onestop.core.ui.components.expressiveGroupedItemShape
+import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GroceryScreen(viewModel: GroceryViewModel) {
     val state by viewModel.uiState.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
-                title = { Text("Monthly Grocery List", fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                title = {
+                    Text(
+                        "Monthly Grocery",
+                        style = MaterialTheme.typography.headlineSmallEmphasized
+                    )
+                },
                 actions = {
-                    IconButton(onClick = viewModel::refresh) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                    FilledTonalIconButton(
+                        onClick = viewModel::refresh,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh")
                     }
+                    Spacer(Modifier.width(8.dp))
                 }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Add grocery item")
-            }
+            ExtendedFloatingActionButton(
+                onClick = { showAddDialog = true },
+                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                text = {
+                    Text(if (state.selectedTab == GroceryTab.MASTER) "Add Master Item" else "Add Item")
+                },
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+            )
         }
     ) { innerPadding ->
         Column(
@@ -82,15 +117,12 @@ fun GroceryScreen(viewModel: GroceryViewModel) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            PrimaryTabRow(selectedTabIndex = GroceryTab.entries.indexOf(state.selectedTab)) {
-                GroceryTab.entries.forEach { tab ->
-                    Tab(
-                        selected = state.selectedTab == tab,
-                        onClick = { viewModel.selectTab(tab) },
-                        text = { Text(tab.label) }
-                    )
-                }
-            }
+            ExpressiveConnectedToggleRow(
+                options = GroceryTab.entries.map { it.label },
+                selectedIndex = GroceryTab.entries.indexOf(state.selectedTab),
+                onSelect = { idx -> viewModel.selectTab(GroceryTab.entries[idx]) },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+            )
 
             if (state.error != null) {
                 ErrorBanner(
@@ -104,6 +136,7 @@ fun GroceryScreen(viewModel: GroceryViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -112,17 +145,23 @@ fun GroceryScreen(viewModel: GroceryViewModel) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(state.infoMessage!!, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        Icon(Icons.Rounded.CheckCircle, contentDescription = null)
+                        Text(
+                            state.infoMessage!!,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall
+                        )
                         TextButton(onClick = viewModel::clearFeedback) { Text("OK") }
                     }
                 }
             }
 
             if (state.isLoading && state.requirements.isEmpty() && state.masterItems.isEmpty()) {
-                LoadingView()
+                LoadingView(label = "Loading grocery lists…")
             } else {
                 when (state.selectedTab) {
                     GroceryTab.REQUIREMENTS -> RequirementListTab(state, viewModel)
@@ -157,6 +196,7 @@ fun GroceryScreen(viewModel: GroceryViewModel) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RequirementListTab(
     state: GroceryUiState,
@@ -167,7 +207,7 @@ private fun RequirementListTab(
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             MonthSelectorBar(
@@ -177,110 +217,217 @@ private fun RequirementListTab(
             )
         }
 
+        if (state.requirements.isNotEmpty()) {
+            item {
+                val ratio = done.size.toFloat() / state.requirements.size.toFloat()
+                val pct = (ratio * 100f).roundToInt()
+                Card(
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                ExpressiveShapeIconBadge(
+                                    icon = Icons.Rounded.ShoppingCart,
+                                    polygon = MaterialShapes.SoftBurst,
+                                    containerColor = MaterialTheme.colorScheme.tertiary,
+                                    contentColor = MaterialTheme.colorScheme.onTertiary,
+                                    size = 40.dp,
+                                    iconSize = 20.dp
+                                )
+                                Column {
+                                    Text(
+                                        text = "${done.size} of ${state.requirements.size} bought",
+                                        style = MaterialTheme.typography.titleMediumEmphasized
+                                    )
+                                    Text(
+                                        text = "${pending.size} remaining to buy",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.tertiary,
+                                contentColor = MaterialTheme.colorScheme.onTertiary
+                            ) {
+                                Text(
+                                    text = "$pct%",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        ExpressiveWavyProgress(
+                            progress = ratio,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            trackColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.14f)
+                        )
+                    }
+                }
+            }
+        }
+
         if (state.requirements.isEmpty()) {
             item {
                 EmptyStateView(
-                    title = "Grocery requirement list is empty",
-                    subtitle = "Tap + to add an item, or pick items from the Master List tab."
+                    title = "Requirement list is empty",
+                    subtitle = "Tap Add Item to add groceries, or pick staples from the Master List tab.",
+                    icon = Icons.Rounded.ShoppingCart,
+                    polygon = MaterialShapes.SoftBurst
                 )
             }
         } else {
             item {
-                Text(
-                    text = "To Buy (${pending.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
+                ExpressiveSectionHeader(title = "To Buy", count = pending.size)
             }
             if (pending.isEmpty()) {
                 item {
-                    Text(
-                        text = "All items bought for this month!",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            ExpressiveShapeIconBadge(
+                                icon = Icons.Rounded.CheckCircle,
+                                polygon = MaterialShapes.Clover4Leaf,
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                size = 38.dp,
+                                iconSize = 20.dp
+                            )
+                            Text(
+                                text = "All grocery items bought for this month!",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
                 }
             } else {
-                items(pending, key = { it.id }) { item ->
+                itemsIndexed(pending, key = { _, item -> item.id }) { index, item ->
                     RequirementItemCard(
                         item = item,
+                        shape = expressiveGroupedItemShape(index, pending.size),
                         onToggleDone = { viewModel.toggleDone(item) },
-                        onDelete = { viewModel.deleteRequirement(item.id) }
+                        onDelete = { viewModel.deleteRequirement(item.id) },
+                        modifier = Modifier.animateItem()
                     )
                 }
             }
 
             if (done.isNotEmpty()) {
                 item {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Done (${done.size})",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    ExpressiveSectionHeader(title = "Done", count = done.size)
                 }
-                items(done, key = { it.id }) { item ->
+                itemsIndexed(done, key = { _, item -> item.id }) { index, item ->
                     RequirementItemCard(
                         item = item,
+                        shape = expressiveGroupedItemShape(index, done.size),
                         onToggleDone = { viewModel.toggleDone(item) },
-                        onDelete = { viewModel.deleteRequirement(item.id) }
+                        onDelete = { viewModel.deleteRequirement(item.id) },
+                        modifier = Modifier.animateItem()
                     )
                 }
             }
         }
-        item { Spacer(Modifier.height(72.dp)) }
+        item { Spacer(Modifier.height(84.dp)) }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RequirementItemCard(
     item: GroceryRequirementDto,
+    shape: Shape,
     onToggleDone: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val isDone = item.status == "DONE"
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isDone) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
-        )
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = if (isDone) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(checked = isDone, onCheckedChange = { onToggleDone() })
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "${item.itemName} (${trimQty(item.quantity)} ${item.unit})",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = item.itemName,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest
+                    ) {
+                        Text(
+                            text = "${trimQty(item.quantity)} ${item.unit}",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Added by ${item.addedByName} • ${Formatters.formatTimestamp(item.addedAt)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (isDone && !item.doneByName.isNullOrBlank()) {
-                    Text(
-                        text = "Done by ${item.doneByName} • ${Formatters.formatTimestamp(item.doneAt)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
-                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ) {
+                        Text(
+                            text = "Done by ${item.doneByName} • ${Formatters.formatTimestamp(item.doneAt)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                        )
+                    }
                 }
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete requirement")
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete requirement")
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MasterListTab(
     state: GroceryUiState,
@@ -288,50 +435,77 @@ private fun MasterListTab(
 ) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (state.masterItems.isEmpty()) {
             item {
                 EmptyStateView(
                     title = "Master Grocery List is empty",
-                    subtitle = "Save regular family grocery items here for one-tap monthly reordering."
+                    subtitle = "Save regular family grocery items here for one-tap monthly reordering.",
+                    icon = Icons.Rounded.ShoppingBasket,
+                    polygon = MaterialShapes.Cookie9Sided
                 )
             }
         } else {
-            items(state.masterItems, key = { it.id }) { master ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+            item { ExpressiveSectionHeader(title = "Family Master List", count = state.masterItems.size) }
+            itemsIndexed(state.masterItems, key = { _, m -> m.id }) { index, master ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = expressiveGroupedItemShape(index, state.masterItems.size),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(master.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                text = "${master.category} • Default: ${trimQty(master.defaultQuantity)} ${master.defaultUnit}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Text(master.name, style = MaterialTheme.typography.titleMediumEmphasized)
+                            Spacer(Modifier.height(3.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                ) {
+                                    Text(
+                                        text = master.category,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "Default ${trimQty(master.defaultQuantity)} ${master.defaultUnit}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-                        IconButton(onClick = { viewModel.addRequirementFromMaster(master) }) {
-                            Icon(
-                                Icons.Default.AddShoppingCart,
-                                contentDescription = "Add to requirement list",
-                                tint = MaterialTheme.colorScheme.primary
+                        FilledTonalIconButton(
+                            onClick = { viewModel.addRequirementFromMaster(master) },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                             )
+                        ) {
+                            Icon(Icons.Rounded.AddShoppingCart, contentDescription = "Add to requirement list")
                         }
                         IconButton(onClick = { viewModel.deleteMasterItem(master.id) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete master item")
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete master item")
                         }
                     }
                 }
             }
         }
-        item { Spacer(Modifier.height(72.dp)) }
+        item { Spacer(Modifier.height(84.dp)) }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AddGroceryItemDialog(
     title: String,
@@ -348,13 +522,26 @@ private fun AddGroceryItemDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        icon = {
+            ExpressiveShapeIconBadge(
+                icon = Icons.Rounded.ShoppingCart,
+                polygon = MaterialShapes.SoftBurst,
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                size = 48.dp,
+                iconSize = 24.dp
+            )
+        },
+        title = { Text(title, style = MaterialTheme.typography.headlineSmallEmphasized) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Item Name (e.g. Milk, Rice)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -362,6 +549,7 @@ private fun AddGroceryItemDialog(
                     value = category,
                     onValueChange = { category = it },
                     label = { Text("Category (Grains, Dairy, Produce...)") },
+                    shape = ExpressiveInputShape,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -371,6 +559,7 @@ private fun AddGroceryItemDialog(
                         onValueChange = { qty = it },
                         label = { Text("Qty") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        shape = ExpressiveInputShape,
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -378,6 +567,7 @@ private fun AddGroceryItemDialog(
                         value = unit,
                         onValueChange = { unit = it },
                         label = { Text("Unit (kg, L, pcs)") },
+                        shape = ExpressiveInputShape,
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -387,6 +577,7 @@ private fun AddGroceryItemDialog(
                         value = notes,
                         onValueChange = { notes = it },
                         label = { Text("Notes (optional)") },
+                        shape = ExpressiveInputShape,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -395,7 +586,8 @@ private fun AddGroceryItemDialog(
         confirmButton = {
             Button(
                 onClick = { onSubmit(name, category, parsedQty ?: 1.0, unit, notes) },
-                enabled = name.isNotBlank() && parsedQty != null && parsedQty > 0
+                enabled = name.isNotBlank() && parsedQty != null && parsedQty > 0,
+                shape = CircleShape
             ) { Text("Add") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
