@@ -58,6 +58,7 @@ import pg.dev.onestop.core.ui.components.ExpressiveShapeIconBadge
 import pg.dev.onestop.core.ui.components.ExpressiveWavyProgress
 import pg.dev.onestop.core.ui.components.Formatters
 import pg.dev.onestop.core.ui.components.LoadingView
+import pg.dev.onestop.core.ui.components.OneStopFamilyLogo
 import pg.dev.onestop.core.ui.components.StatCard
 import pg.dev.onestop.core.ui.components.expressiveGroupedItemShape
 import kotlin.math.roundToInt
@@ -95,20 +96,26 @@ fun DashboardScreen(
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 ),
                 title = {
-                    Column {
-                        Text(
-                            text = session.user.familyName,
-                            style = MaterialTheme.typography.headlineMediumEmphasized,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "Welcome back, ${session.user.fullName}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OneStopFamilyLogo(size = 44.dp)
+                        Column {
+                            Text(
+                                text = session.user.familyName,
+                                style = MaterialTheme.typography.headlineMediumEmphasized,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Welcome back, ${session.user.fullName}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 },
                 actions = {

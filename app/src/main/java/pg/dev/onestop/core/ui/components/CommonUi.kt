@@ -1,6 +1,8 @@
 package pg.dev.onestop.core.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,15 +47,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
+import pg.dev.onestop.R
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -171,6 +177,36 @@ fun ExpressiveShapeIconBadge(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(iconSize)
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun OneStopFamilyLogo(
+    size: Dp = 88.dp,
+    modifier: Modifier = Modifier
+) {
+    val shape = MaterialShapes.Cookie9Sided.toShape()
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFF007D70),
+                        Color(0xFF005B51),
+                        Color(0xFF003E37)
+                    )
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_onestop_family_logo),
+            contentDescription = "OneStop Family Logo",
+            modifier = Modifier.size(size * 0.66f)
         )
     }
 }
@@ -436,10 +472,15 @@ fun ErrorBanner(
 @Composable
 fun LoadingView(
     modifier: Modifier = Modifier,
-    label: String? = null
+    label: String? = null,
+    showBrandLogo: Boolean = false
 ) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (showBrandLogo) {
+                OneStopFamilyLogo(size = 88.dp)
+                Spacer(modifier = Modifier.height(20.dp))
+            }
             ContainedLoadingIndicator()
             if (!label.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(12.dp))

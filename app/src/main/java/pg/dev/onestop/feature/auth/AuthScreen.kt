@@ -28,7 +28,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -50,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import pg.dev.onestop.core.ui.components.ErrorBanner
 import pg.dev.onestop.core.ui.components.ExpressiveConnectedToggleRow
 import pg.dev.onestop.core.ui.components.ExpressiveInputShape
-import pg.dev.onestop.core.ui.components.ExpressiveShapeIconBadge
+import pg.dev.onestop.core.ui.components.OneStopFamilyLogo
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -77,14 +76,7 @@ fun AuthScreen(viewModel: AuthViewModel) {
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 
-            ExpressiveShapeIconBadge(
-                icon = Icons.Rounded.Home,
-                polygon = MaterialShapes.Cookie9Sided,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                size = 86.dp,
-                iconSize = 40.dp
-            )
+            OneStopFamilyLogo(size = 96.dp)
 
             Spacer(modifier = Modifier.height(16.dp))
 

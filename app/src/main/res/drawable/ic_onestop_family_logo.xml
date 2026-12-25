@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Protective Home Roof Arch -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M6,31 L28.8,10.8 Q32,8.0 35.2,10.8 L58,31"
+        android:strokeWidth="5.2"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Warm Heart nestled beneath the roof -->
+    <path
+        android:fillColor="#FFB77C"
+        android:pathData="M32,25.2 C32,25.2 27.6,22.3 27.6,19.9 C27.6,18.4 28.7,17.4 30.1,17.4 C31.0,17.4 31.7,18.0 32,18.7 C32.3,18.0 33.0,17.4 33.9,17.4 C35.3,17.4 36.4,18.4 36.4,19.9 C36.4,22.3 32,25.2 32,25.2 Z" />
+
+    <!-- Left Parent Head -->
+    <path
+        android:fillColor="#E0FBF5"
+        android:pathData="M17.5,27.5 A4.4,4.4 0 1,0 17.5,36.3 A4.4,4.4 0 1,0 17.5,27.5 Z" />
+    <!-- Left Parent Shoulders -->
+    <path
+        android:fillColor="#E0FBF5"
+        android:pathData="M11.2,54.0 C9.9,54.0 8.9,52.9 9.0,51.6 C9.5,44.4 12.6,39.2 17.7,39.2 C20.6,39.2 22.8,40.7 24.3,43.1 C22.5,45.6 21.5,49.2 21.3,54.0 Z" />
+
+    <!-- Right Parent Head -->
+    <path
+        android:fillColor="#E0FBF5"
+        android:pathData="M46.5,27.5 A4.4,4.4 0 1,0 46.5,36.3 A4.4,4.4 0 1,0 46.5,27.5 Z" />
+    <!-- Right Parent Shoulders -->
+    <path
+        android:fillColor="#E0FBF5"
+        android:pathData="M52.8,54.0 C54.1,54.0 55.1,52.9 55.0,51.6 C54.5,44.4 51.4,39.2 46.3,39.2 C43.4,39.2 41.2,40.7 39.7,43.1 C41.5,45.6 42.5,49.2 42.7,54.0 Z" />
+
+    <!-- Center Child Head -->
+    <path
+        android:fillColor="#FFD4A3"
+        android:pathData="M32.0,32.2 A4.1,4.1 0 1,0 32.0,40.4 A4.1,4.1 0 1,0 32.0,32.2 Z" />
+    <!-- Center Child Shoulders -->
+    <path
+        android:fillColor="#FFD4A3"
+        android:pathData="M25.8,54.0 C24.5,54.0 23.5,52.9 23.6,51.6 C24.1,45.7 27.3,42.2 32.0,42.2 C36.7,42.2 39.9,45.7 40.4,51.6 C40.5,52.9 39.5,54.0 38.2,54.0 Z" />
+
+</vector>

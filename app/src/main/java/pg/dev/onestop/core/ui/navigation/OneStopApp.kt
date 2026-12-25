@@ -81,7 +81,7 @@ fun OneStopApp(
     val sessionState by sessionManager.state.collectAsState()
 
     when (val state = sessionState) {
-        SessionState.Loading -> LoadingView(label = "Opening OneStop…")
+        SessionState.Loading -> LoadingView(label = "Opening OneStop…", showBrandLogo = true)
         SessionState.SignedOut -> {
             val authVm: AuthViewModel = viewModel(factory = AuthViewModel.Factory(api, sessionManager))
             AuthScreen(viewModel = authVm)
